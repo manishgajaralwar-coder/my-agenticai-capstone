@@ -5,6 +5,8 @@ First load: **SPX, /NQ1, /ES1, NDX, TQQQ** (TradingView spellings like `/NQ1!` a
 
 📄 **System design document:** [docs/GEX_AI_Analytics_System_Design.pdf](docs/GEX_AI_Analytics_System_Design.pdf) (architecture, agent flow, MCP integration, HITL, guardrails, evals, risks and roadmap).
 
+📄 **Problem definition, data processing and evaluation criteria:** [docs/GEX_AI_Analytics_Problem_Data_Evaluation.pdf](docs/GEX_AI_Analytics_Problem_Data_Evaluation.pdf)
+
 | Capstone requirement | Where |
 |---|---|
 | Multi-agent | `agents.py`: router, structure, vol, range/tech, cross-asset analyst, narrator, critic |
