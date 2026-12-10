@@ -298,12 +298,36 @@ class Graph:
                 tools += [t for t in ts if t not in tools]
         return tools or ["list_gamma_profile_states", "list_key_levels_primary"]
 
+    KEY_FIELDS = ("aliases", "state", "polarity", "iv_rank", "iv_percentile", "ivx_avg", "ivx", "call_put_skew",
+                  "max_pain_strike", "spot_price", "change_pct", "hv_20d", "net_gex", "snapshot_type")
+
+    @classmethod
+    def _summarise(cls, tool: str, rows: Any) -> str:
+        """Compact, grounded view of a tool result: up to 4 rows, key scalar fields only."""
+        if not isinstance(rows, list):
+            return f"- {tool}: error ({str(rows.get('error', ''))[:120]})"
+        out = [f"- {tool}: {len(rows)} rows"]
+        for r in rows[:4]:
+            flat = {**r, **(r.get("profile") or {}), **(r.get("exposure") or {})}
+            parts = []
+            for k in cls.KEY_FIELDS:
+                v = flat.get(k)
+                if v is None or isinstance(v, (dict, bool)):
+                    continue
+                parts.append(f"{k}={'/'.join(v) if isinstance(v, list) else v}")
+            if r.get("levels") and isinstance(r["levels"], dict):
+                parts += [f"{k}={(v or {}).get('strike')}" for k, v in r["levels"].items()]
+            if parts:
+                out.append(f"    {r.get('symbol', '')} " + ", ".join(parts[:7]))
+        return "\n".join(out)
+
     def ask(self, question: str, symbols: list[str] | None = None, expiries: list[str] | None = None,
             export: bool = False, approval_id: str | None = None) -> dict:
         found = re.findall(r"(?<![A-Za-z])(/?[A-Z]{2,5}1?!?)(?![a-z])", question)
         stop = {"IV", "OI", "GEX", "DEX", "HVL", "ALL", "ET", "AI", "RV", "HV", "DTE"}
         syms = symbols or [s for s in found if s not in stop] or DEFAULT_SYMBOLS[:1]
-        exps = expiries or re.findall(r"\b(0dte|w[1-4]|M[1-3]|ALL)\b", question, re.I) or ["0"]
+        # case-sensitive on purpose: "all" in prose ("ignore all ...") is not the ALL alias
+        exps = expiries or re.findall(r"\b(0[dD][tT][eE]|w[1-4]|M[1-3]|ALL)\b", question) or ["0"]
         exps = ["0" if e.lower() == "0dte" else e for e in exps]
         g = input_guard(question, syms, exps)
         if not g.ok:
@@ -333,7 +357,7 @@ class Graph:
         known: set[float] = set()
         _collect_numbers(results, known)
         known |= {float(len(r)) for r in results.values() if isinstance(r, list)}
-        summary = "\n".join(f"- {t}: {len(r) if isinstance(r, list) else 'error'} rows" for t, r in results.items())
+        summary = "\n".join(self._summarise(t, r) for t, r in results.items())
         g_out = output_guard(f"Tools used for {', '.join(syms)} / {', '.join(exps)}:\n{summary}", known)
         return {"ok": True, "stage": "done", "tools_used": used, "symbols": syms, "expiries": exps, "results": results,
                 "summary": g_out.cleaned, "guardrail_ok": g_out.ok, "guardrail_issues": g_out.reasons}

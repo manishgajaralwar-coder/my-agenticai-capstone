@@ -72,3 +72,8 @@ def test_build_calls_match_verified_schemas():
     assert build_calls("list_history_gamma_profile_states", ["SPX"], None, "2026-11-27") == [{"symbol": "SPX", "snapshot_date": "2026-11-27"}]
     for tool in ("list_gamma_profile_states", "list_key_levels_primary", "list_gamma_net_exposures"):
         assert all("symbols" not in a and "expiries" not in a for a in build_calls(tool, ["SPX"], "0"))
+
+
+def test_prose_all_is_not_an_expiry_alias():
+    r = g().ask("show all key levels for SPX", symbols=["SPX"])
+    assert r["ok"] and r["expiries"] == ["0"]

@@ -3,6 +3,12 @@
 Agentic dashboard on the TanukiTrade GEX MCP server (`https://mcp.tanukitrade.com/mcp/v1`, 49 read-only tools).
 First load: **SPX, /NQ1, /ES1, NDX, TQQQ** (TradingView spellings like `/NQ1!` are normalised).
 
+## Demo
+
+[![Watch the 4-minute demo](docs/demo/GEX_AI_Analytics_Demo_poster.jpg)](docs/demo/GEX_AI_Analytics_Demo.mp4)
+
+A 3 min 51 s narrated walkthrough (voice-over and light background music) on synthetic data: architecture, agents, dashboard, MCP routing, human approval, guardrails and evals. [Download the MP4](docs/demo/GEX_AI_Analytics_Demo.mp4).
+
 📄 **System design document:** [docs/GEX_AI_Analytics_System_Design.pdf](docs/GEX_AI_Analytics_System_Design.pdf) (architecture, agent flow, MCP integration, HITL, guardrails, evals, risks and roadmap).
 
 📄 **Problem definition, data processing and evaluation criteria:** [docs/GEX_AI_Analytics_Problem_Data_Evaluation.pdf](docs/GEX_AI_Analytics_Problem_Data_Evaluation.pdf)

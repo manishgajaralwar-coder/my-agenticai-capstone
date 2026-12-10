@@ -61,7 +61,7 @@ function render(){const t=document.getElementById('tabs');t.innerHTML=S.symbols.
    <div class="mute">HV20 ${fmt(r.hv_20d,1)} · HV30 ${fmt(r.hv_30d,1)} · IV–HV30 ${fmt(r.iv_hv_spread_30,1)}</div></div>
  <div class="card"><h2>Volatility</h2><div>IVx ${fmt(v.ivx_avg,1)} · IV rank <b>${fmt(v.iv_rank,1)}</b> (${v.iv_bucket||'–'}) · pctile ${fmt(v.iv_percentile,1)} · 5d ${fmt(v.ivx_5d_change_pct,1)}% · M1 skew ${fmt(v.call_put_skew_m1,1)} · liquidity ${v.liquidity_rating??'–'}</div>
    <table><tr>${term}</tr></table><div class="mute">Term structure: ${v.term_shape} · largest weekly IVx fall ${fmt(v.largest_weekly_fall_pct,1)}%</div></div>
- <div class="card"><h2>Cross-asset</h2><div>Zero-DTE regimes: ${esc(x.regime_agreement)}</div><div style="margin:6px 0">${zs}</div>
+ <div class="card"><h2>Cross-asset</h2><div>Zero-DTE regimes: ${esc(x.regime_agreement)}</div><div class="chips" style="margin:6px 0">${zs}</div>
    <table><tr><th>Pair</th><th>Fut HVL→idx</th><th>Idx HVL</th><th>Gap</th></tr>${tr}</table><div class="mute" style="margin-top:6px">${esc(x.tqqq_note)}</div></div>
  <div class="card wide"><h2>AI read ${S.guardrail_ok?'· guardrails passed':'· <span class=err>guardrail issues</span>'}</h2><pre>${esc(S.narrative)}</pre>${(S.guardrail_issues||[]).map(i=>'<div class="err">'+esc(i)+'</div>').join('')}</div>
  <div class="card wide"><h2>Ask the chart</h2><div class="pp">${CFG.prompt_pack.map((p,i)=>`<button onclick="ask(${i})">${esc(p.slice(0,60))}…</button>`).join('')}</div>
@@ -71,7 +71,7 @@ function render(){const t=document.getElementById('tabs');t.innerHTML=S.symbols.
 async function ask(i,aid){const q=i!=null&&i!==undefined?CFG.prompt_pack[i]:document.getElementById('q').value;const body={question:q,approval_id:aid||null,symbols:[cur]};
  const r=await j('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const a=document.getElementById('ans');
  if(r.stage==='awaiting_approval'){a.innerHTML='⏸ Waiting for approval '+r.approval_id+' — plan: '+esc(r.plan.join(', '));loadAppr();window._pend={q,id:r.approval_id};return}
- if(!r.ok){a.innerHTML='<span class=err>'+esc(r.errors||r.stage)+'</span>';return}
+ if(!r.ok){a.innerHTML='<span class=err>'+esc((r.errors||[r.stage]).join(' · '))+'</span>';return}
  a.innerHTML='<pre>'+esc(r.summary)+'</pre><div class="mute">Tools: '+esc(r.tools_used.join(', '))+'</div><details><summary>rows</summary><pre>'+esc(JSON.stringify(r.results,null,1).slice(0,3000))+'</pre></details>'}
 async function loadAppr(){const l=await j('/api/approvals');const el=document.getElementById('appr');if(!el)return;if(!l.length){el.textContent='none';return}
  el.innerHTML=l.map(a=>`<div style="margin:4px 0">${esc(a.kind)} · ${esc(a.summary)} · <b>${a.status}</b> ${a.status==='pending'?`<button class="pri" onclick="dec('${a.id}',true)">Approve</button> <button onclick="dec('${a.id}',false)">Reject</button>`:''}</div>`).join('')}
