@@ -7,7 +7,7 @@ First load: **SPX, /NQ1, /ES1, NDX, TQQQ** (TradingView spellings like `/NQ1!` a
 
 [![Watch the 4-minute demo](docs/demo/GEX_AI_Analytics_Demo_poster.jpg)](docs/demo/GEX_AI_Analytics_Demo.mp4)
 
-A 3 min 51 s narrated walkthrough (voice-over and light background music) on synthetic data: architecture, agents, dashboard, MCP routing, human approval, guardrails and evals. [Download the MP4](docs/demo/GEX_AI_Analytics_Demo.mp4).
+A 3 min 55 s narrated walkthrough (voice-over and light background music) on synthetic data: architecture, agents, dashboard, MCP routing, human approval, guardrails and evals. [Download the MP4](docs/demo/GEX_AI_Analytics_Demo.mp4).
 
 📄 **System design document:** [docs/GEX_AI_Analytics_System_Design.pdf](docs/GEX_AI_Analytics_System_Design.pdf) (architecture, agent flow, MCP integration, HITL, guardrails, evals, risks and roadmap).
 
@@ -52,6 +52,10 @@ Never put the token in code, URLs, prompts or commits (`.env` is git-ignored).
 - Boxes carry `eod`/`pre`/`open` snapshots for a `target_date` that can lag on weekends; the UI shows it.
 - Weekend/holiday: alias `0` resolves to the next trading day's expiry.
 - Not yet verified live: `list_earnings` argument shape, history tools other than gamma profile, signed `net_gex` strike bars (UI colours by above/below spot instead).
+
+## Related work
+
+- [CRM AI Project](https://github.com/absha03/crm-ai-project): the team capstone I built with [absha03](https://github.com/absha03), a CRM application with RAG-based customer Q&A, evals and observability. Fork: [manishgajaralwar-coder/crm-ai-project](https://github.com/manishgajaralwar-coder/crm-ai-project).
 
 ## Data and disclaimer
 This repo contains code only. It ships no TanukiTrade data: you need your own TanukiTrade PRO subscription
