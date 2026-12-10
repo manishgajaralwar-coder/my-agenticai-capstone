@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEX AI Analytics</title>
+<style>
+:root{--bg:#0e1116;--card:#171b22;--ink:#e6e9ef;--mute:#8b93a1;--line:#262c36;--pos:#34c38f;--neg:#f0616d;--acc:#6aa9ff;--warn:#f5b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:600}.badge{padding:2px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line)}
+.live{color:var(--pos);border-color:var(--pos)}.mock{color:var(--warn);border-color:var(--warn)}
+.tabs{display:flex;gap:6px;padding:10px 16px;overflow:auto}.tab{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.tab.on{border-color:var(--acc);color:var(--acc)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:0 16px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.wide{grid-column:1/-1}.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+.POS{border-color:var(--pos);color:var(--pos)}.NEG{border-color:var(--neg);color:var(--neg)}.chip small{display:block;color:var(--mute)}
+table{width:100%;border-collapse:collapse}td,th{padding:3px 6px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}
+.bar{height:10px;background:var(--acc);border-radius:3px}.ladder .row{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;margin:2px 0}
+.row.spot{background:#6aa9ff22;border-radius:4px}.mute{color:var(--mute)}pre{white-space:pre-wrap;margin:0;font:13px/1.5 inherit}
+button,input{background:#0b0e13;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}button{cursor:pointer}button.pri{border-color:var(--acc);color:var(--acc)}
+input{width:100%}.pp{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.pp button{font-size:12px;color:var(--mute)}
+.box{position:relative;height:18px;background:#0b0e13;border:1px solid var(--line);border-radius:6px;margin:8px 0}.box i{position:absolute;top:-3px;width:3px;height:22px;background:var(--warn)}
+.err{color:var(--neg)}footer{padding:8px 16px 20px;color:var(--mute);font-size:12px}
+</style></head><body>
+<header><h1>GEX AI Analytics</h1><span id="mode" class="badge">…</span><span id="calls" class="mute"></span>
+<span style="flex:1"></span><button onclick="load(true)">Refresh</button><button onclick="runEvals()">Run evals</button></header>
+<div class="tabs" id="tabs"></div>
+<main id="main"><div class="card wide">Loading…</div></main>
+<footer id="foot"></footer>
+<script>
+let S=null,cur=null,CFG=null;
+const fmt=(x,d=2)=>x==null?'–':Number(x).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+async function init(){CFG=await j('/api/config');const m=document.getElementById('mode');m.textContent=CFG.mode==='live'?'LIVE · Tanuki MCP':'SYNTHETIC DATA';m.className='badge '+(CFG.mode==='live'?'live':'mock');await load();setInterval(()=>load(),60000)}
+async function load(force){S=await j('/api/snapshot'+(force?'?force=1':''));if(!S.ok){document.getElementById('main').innerHTML='<div class="card err">'+esc(S.errors)+'</div>';return}
+ cur=cur||S.symbols[0];document.getElementById('calls').textContent=S.mcp_calls+' MCP calls';document.getElementById('foot').textContent=S.disclaimer;render()}
+const big=x=>{if(x==null)return '–';const a=Math.abs(x);const s=a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(0);return (x<0?'-':'')+s};
+const cls=p=>p==='positive'?'POS':p==='negative'?'NEG':'';
+function render(){const t=document.getElementById('tabs');t.innerHTML=S.symbols.map(s=>`<div class="tab ${s===cur?'on':''}" onclick="cur='${s}';render()">${s}</div>`).join('');
+ const st=S.facts.structure[cur],v=S.facts.vol[cur],r=S.facts.range[cur],x=S.facts.cross;
+ const chips=S.expiries.map(e=>{const z=st.states[e]||{};return `<div class="chip ${cls(z.polarity)}">${esc(e)}<b> ${esc(z.state||'–')}</b>${z.is_broken?' ⚠ broken':''}<small>${esc(z.expiration_date||'')}${z.oi_share_pct!=null?' · OI share '+fmt(z.oi_share_pct,1)+'%':''}</small></div>`}).join('');
+ const ex=st.exposure['0']||st.exposure.ALL||{},exA=st.exposure.ALL||{};
+ const lv=Object.entries(st.levels['0']||{}).filter(([k,p])=>p);const all=[...lv.map(([k,p])=>({k,p})),{k:'SPOT',p:st.spot}].sort((a,b)=>b.p-a.p);
+ const ladder=all.map(o=>`<div class="row ${o.k==='SPOT'?'spot':''}"><b>${o.k}</b><span class="mute">${o.k==='SPOT'?'':fmt((o.p-st.spot)/st.spot*100)+'%'}</span><span style="text-align:right">${fmt(o.p)}</span></div>`).join('');
+ const mx=Math.max(...st.strike_ladder_0dte.map(k=>k.abs_gex||0),1);
+ const strikes=[...st.strike_ladder_0dte].reverse().map(k=>`<div class="row ${Math.abs(k.strike-st.spot)<(st.spot*.0008)?'spot':''}"><span>${fmt(k.strike,0)}</span><div class="bar" style="width:${Math.max(1,(k.abs_gex/mx*100)).toFixed(0)}%;background:${k.side==='above'?'var(--neg)':'var(--pos)'}"></div><span class="mute" style="text-align:right">${big(k.abs_gex)} ${(k.levels||[]).slice(0,2).join(' ')}</span></div>`).join('');
+ const conf=(st.confluence||[]).map(c=>`<tr><td>${fmt(c.strike)}</td><td>${c.count}</td><td class="mute">${esc(c.labels.slice(0,4).join(', '))}</td></tr>`).join('')||'<tr><td colspan=3 class="mute">none ≥3</td></tr>';
+ const pos=r.pos_in_box_pct;
+ const term=(v.term||[]).map(p=>`<td>${esc(p.expiry)}<br>${fmt(p.ivx,1)}</td>`).join('');
+ const tr=x.translated_hvl.map(t=>`<tr><td>${t.future}→${t.index}</td><td>${fmt(t.future_hvl_as_index)}</td><td>${fmt(t.index_hvl)}</td><td>${fmt(t.gap_pts)}</td></tr>`).join('')||'<tr><td colspan=4 class="mute">n/a</td></tr>';
+ const zs=Object.entries(x.zero_dte_polarity).map(([k,s])=>`<span class="chip ${cls(s)}">${k} ${s||'–'}</span>`).join(' ');
+ document.getElementById('main').innerHTML=`
+ <div class="card wide"><h2>Gamma profile state · ${cur} · spot ${fmt(st.spot)}</h2><div class="chips">${chips}</div>
+   <div class="mute" style="margin-top:8px">0DTE net GEX ${big(ex.net_gex)} (Δ vs prev close ${big(ex.net_gex_change)}) · all-expiry net GEX ${big(exA.net_gex)} · net DEX ${big(exA.net_dex)} · spot ${st.hvl_side||'–'} 0DTE HVL</div></div>
+ <div class="card"><h2>Key levels (0DTE)</h2><div class="ladder">${ladder}</div></div>
+ <div class="card"><h2>0DTE absolute GEX by strike (±2%)</h2><div class="ladder">${strikes}</div><div class="mute">red = above spot, green = below spot</div></div>
+ <div class="card"><h2>Confluence (≥3 levels)</h2><table><tr><th>Strike</th><th>#</th><th>Labels</th></tr>${conf}</table></div>
+ <div class="card"><h2>Expected-move box (${esc(r.box_snapshot||'–')} · target ${esc(r.box_target_date||'–')})</h2><div class="box"><i style="left:${Math.min(Math.max(pos??50,0),100)}%"></i></div>
+   <div style="display:flex;justify-content:space-between" class="mute"><span>${fmt(r.box_low)}</span><span>${fmt(r.box_high)}</span></div>
+   <div class="mute">spot ${fmt(r.spot)} (${fmt(r.chg_pct)}% / ${fmt(r.chg_pts)} pts) · smart range ${fmt(r.smart_low)}–${fmt(r.smart_high)} (${esc(r.smart_skew||'–')} skew) · max pain ${fmt(r.max_pain,0)}</div>
+   <div class="mute">HV20 ${fmt(r.hv_20d,1)} · HV30 ${fmt(r.hv_30d,1)} · IV–HV30 ${fmt(r.iv_hv_spread_30,1)}</div></div>
+ <div class="card"><h2>Volatility</h2><div>IVx ${fmt(v.ivx_avg,1)} · IV rank <b>${fmt(v.iv_rank,1)}</b> (${v.iv_bucket||'–'}) · pctile ${fmt(v.iv_percentile,1)} · 5d ${fmt(v.ivx_5d_change_pct,1)}% · M1 skew ${fmt(v.call_put_skew_m1,1)} · liquidity ${v.liquidity_rating??'–'}</div>
+   <table><tr>${term}</tr></table><div class="mute">Term structure: ${v.term_shape} · largest weekly IVx fall ${fmt(v.largest_weekly_fall_pct,1)}%</div></div>
+ <div class="card"><h2>Cross-asset</h2><div>Zero-DTE regimes: ${esc(x.regime_agreement)}</div><div style="margin:6px 0">${zs}</div>
+   <table><tr><th>Pair</th><th>Fut HVL→idx</th><th>Idx HVL</th><th>Gap</th></tr>${tr}</table><div class="mute" style="margin-top:6px">${esc(x.tqqq_note)}</div></div>
+ <div class="card wide"><h2>AI read ${S.guardrail_ok?'· guardrails passed':'· <span class=err>guardrail issues</span>'}</h2><pre>${esc(S.narrative)}</pre>${(S.guardrail_issues||[]).map(i=>'<div class="err">'+esc(i)+'</div>').join('')}</div>
+ <div class="card wide"><h2>Ask the chart</h2><div class="pp">${CFG.prompt_pack.map((p,i)=>`<button onclick="ask(${i})">${esc(p.slice(0,60))}…</button>`).join('')}</div>
+   <div style="display:flex;gap:8px"><input id="q" placeholder="e.g. SPX term structure and IV rank"><button class="pri" onclick="ask()">Ask</button></div><div id="ans" style="margin-top:8px"></div></div>
+ <div class="card wide"><h2>Human-in-the-loop approvals</h2><div id="appr" class="mute">none pending</div></div>`;
+ loadAppr()}
+async function ask(i,aid){const q=i!=null&&i!==undefined?CFG.prompt_pack[i]:document.getElementById('q').value;const body={question:q,approval_id:aid||null,symbols:[cur]};
+ const r=await j('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const a=document.getElementById('ans');
+ if(r.stage==='awaiting_approval'){a.innerHTML='⏸ Waiting for approval '+r.approval_id+' — plan: '+esc(r.plan.join(', '));loadAppr();window._pend={q,id:r.approval_id};return}
+ if(!r.ok){a.innerHTML='<span class=err>'+esc(r.errors||r.stage)+'</span>';return}
+ a.innerHTML='<pre>'+esc(r.summary)+'</pre><div class="mute">Tools: '+esc(r.tools_used.join(', '))+'</div><details><summary>rows</summary><pre>'+esc(JSON.stringify(r.results,null,1).slice(0,3000))+'</pre></details>'}
+async function loadAppr(){const l=await j('/api/approvals');const el=document.getElementById('appr');if(!el)return;if(!l.length){el.textContent='none';return}
+ el.innerHTML=l.map(a=>`<div style="margin:4px 0">${esc(a.kind)} · ${esc(a.summary)} · <b>${a.status}</b> ${a.status==='pending'?`<button class="pri" onclick="dec('${a.id}',true)">Approve</button> <button onclick="dec('${a.id}',false)">Reject</button>`:''}</div>`).join('')}
+async function dec(id,ok){await j('/api/approvals/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approve:ok})});loadAppr();if(ok&&window._pend&&window._pend.id===id){document.getElementById('q').value=window._pend.q;ask(null,id)}}
+async function runEvals(){const r=await j('/api/evals');alert('Evals: '+r.passed+'/'+r.total+' passed'+(r.failed&&r.failed.length?'\nFailed: '+r.failed.join(', '):''))}
+init();
+</script></body></html>
