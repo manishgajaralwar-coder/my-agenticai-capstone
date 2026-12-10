@@ -3,6 +3,8 @@
 Agentic dashboard on the TanukiTrade GEX MCP server (`https://mcp.tanukitrade.com/mcp/v1`, 49 read-only tools).
 First load: **SPX, /NQ1, /ES1, NDX, TQQQ** (TradingView spellings like `/NQ1!` are normalised).
 
+📄 **System design document:** [docs/GEX_AI_Analytics_System_Design.pdf](docs/GEX_AI_Analytics_System_Design.pdf) (architecture, agent flow, MCP integration, HITL, guardrails, evals, risks and roadmap).
+
 | Capstone requirement | Where |
 |---|---|
 | Multi-agent | `agents.py`: router, structure, vol, range/tech, cross-asset analyst, narrator, critic |
