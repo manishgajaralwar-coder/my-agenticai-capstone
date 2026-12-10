@@ -325,7 +325,9 @@ class Graph:
             export: bool = False, approval_id: str | None = None) -> dict:
         found = re.findall(r"(?<![A-Za-z])(/?[A-Z]{2,5}1?!?)(?![a-z])", question)
         stop = {"IV", "OI", "GEX", "DEX", "HVL", "ALL", "ET", "AI", "RV", "HV", "DTE"}
-        syms = symbols or [s for s in found if s not in stop] or DEFAULT_SYMBOLS[:1]
+        # symbols named in the question win; the caller's list (e.g. the open tab) is only a fallback
+        named = [s for s in found if s not in stop]
+        syms = named or symbols or DEFAULT_SYMBOLS[:1]
         # case-sensitive on purpose: "all" in prose ("ignore all ...") is not the ALL alias
         exps = expiries or re.findall(r"\b(0[dD][tT][eE]|w[1-4]|M[1-3]|ALL)\b", question) or ["0"]
         exps = ["0" if e.lower() == "0dte" else e for e in exps]

@@ -17,3 +17,6 @@ docs/tool_catalog.json
 data/
 *.parquet
 *.csv
+
+# live vendor screenshots and captures: kept locally, never published
+private/

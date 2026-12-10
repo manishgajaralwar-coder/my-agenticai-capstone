@@ -77,3 +77,9 @@ def test_build_calls_match_verified_schemas():
 def test_prose_all_is_not_an_expiry_alias():
     r = g().ask("show all key levels for SPX", symbols=["SPX"])
     assert r["ok"] and r["expiries"] == ["0"]
+
+
+def test_symbol_in_question_beats_open_tab():
+    r = g().ask("SPX IV rank", symbols=["TQQQ"])
+    assert r["symbols"] == ["SPX"]
+    assert g().ask("IV rank please", symbols=["TQQQ"])["symbols"] == ["TQQQ"]

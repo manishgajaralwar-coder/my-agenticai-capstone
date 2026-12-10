@@ -53,6 +53,20 @@ Never put the token in code, URLs, prompts or commits (`.env` is git-ignored).
 - Weekend/holiday: alias `0` resolves to the next trading day's expiry.
 - Not yet verified live: `list_earnings` argument shape, history tools other than gamma profile, signed `net_gex` strike bars (UI colours by above/below spot instead).
 
+## Live run evidence
+
+Verified against the live TanukiTrade MCP server on 10 December 2026: the dashboard showed the **LIVE · Tanuki MCP** badge and loaded SPX, /NQ1, /ES1, NDX and TQQQ with 46 MCP calls per refresh, with the AI read passing its guardrails.
+
+| SPX | /NQ1 | TQQQ |
+|---|---|---|
+| ![SPX live](docs/live/live_spx_redacted.jpg) | ![/NQ1 live](docs/live/live_nq1_redacted.jpg) | ![TQQQ live](docs/live/live_tqqq_redacted.jpg) |
+
+Human in the loop on live data: a history question paused, was approved, then ran `list_gamma_profile_states` and `list_history_gamma_profile_states` against the live server.
+
+![HITL live](docs/live/live_hitl_redacted.jpg)
+
+Market values are blurred on purpose: TanukiTrade's API terms allow private, non-commercial use and do not allow publishing API output. Unredacted captures are kept locally in `private/` (git-ignored) and deleted within 30 days of PRO access ending.
+
 ## Related work
 
 - [CRM AI Project](https://github.com/absha03/crm-ai-project): the team capstone I built with [absha03](https://github.com/absha03), a CRM application with RAG-based customer Q&A, evals and observability. Fork: [manishgajaralwar-coder/crm-ai-project](https://github.com/manishgajaralwar-coder/crm-ai-project).
